@@ -280,18 +280,20 @@ const colaboradores = [
 ];
 
 // ==========================
-// VALIDACIÓN DE ANTIGÜEDAD
+// CONFIGURACIÓN Y VALIDACIÓN DE ANTIGÜEDAD
 // ==========================
+// Si RH define una fecha fija de corte para el sorteo (ej. "2027-01-05"), colócala aquí;
+// déjalo en null para evaluar contra la fecha actual del equipo.
+const FECHA_CORTE = null;
+
 function tieneUnAnio(fechaIngreso) {
-    const hoy = new Date();
-    const ingreso = new Date(fechaIngreso);
+    const referencia = FECHA_CORTE ? new Date(`${FECHA_CORTE}T00:00:00`) : new Date();
+    const ingreso = new Date(`${fechaIngreso}T00:00:00`);
 
-    // Calcular la diferencia en años considerando meses y días para asegurar que se cumpla un año completo
-    let anios = hoy.getFullYear() - ingreso.getFullYear();
-    const m = hoy.getMonth() - ingreso.getMonth();
+    let anios = referencia.getFullYear() - ingreso.getFullYear();
+    const m = referencia.getMonth() - ingreso.getMonth();
 
-    // Si el mes actual es menor que el mes de ingreso, o si es el mismo mes pero el día actual es menor, entonces no ha cumplido un año completo
-    if (m < 0 || (m === 0 && hoy.getDate() < ingreso.getDate())) {
+    if (m < 0 || (m === 0 && referencia.getDate() < ingreso.getDate())) {
         anios--;
     }
 
@@ -303,64 +305,56 @@ function tieneUnAnio(fechaIngreso) {
 // ==========================
 const elegibles = colaboradores.filter(c => tieneUnAnio(c.ingreso));
 let ganadores = [];
+let estaGirando = false;
 
 const lista = document.getElementById("listaColaboradores");
+const btnGirar = document.getElementById("btn-girar");
 
 // ==========================
 // RENDER (TODOS)
 // ==========================
 function renderLista() {
-
     lista.innerHTML = "";
 
-    // Quitar de la ruleta visual a los que ya ganaron
     const visibles = colaboradores.filter(
         c => !ganadores.some(g => g.nombre === c.nombre)
     );
 
-    // repetir para efecto scroll
+    if (visibles.length === 0) {
+        lista.style.transition = "none";
+        lista.style.transform = "translateY(0px)";
+        return;
+    }
+
     const listaExtendida = [...visibles, ...visibles, ...visibles];
 
     listaExtendida.forEach(p => {
-
         const div = document.createElement("div");
         div.classList.add("participante");
-
         div.textContent = p.nombre;
-
         lista.appendChild(div);
     });
 
     lista.style.transition = "none";
-    /* altura original antes de cambio a dinámico: 225px (coincidir con altura de visor CSS)
-    const alturaItem = 225;
-    */
-   // altura dinámica basada en el primer elemento de la lista
-    const alturaItem = document.querySelector(".participante").offsetHeight;
+    const primerItem = lista.querySelector(".participante");
+    const alturaItem = primerItem ? primerItem.offsetHeight : 225;
 
-    // posición aleatoria al iniciar para sensación de giro real
     const inicioRandom = Math.floor(Math.random() * visibles.length);
-
-    lista.style.transform =
-        `translateY(-${inicioRandom * alturaItem}px)`;
+    lista.style.transform = `translateY(-${inicioRandom * alturaItem}px)`;
 }
-// inicial
 renderLista();
 
 // ==========================
 // GIRAR
 // ==========================
 function girar() {
-    // sonido incial de giro
-    /*new Audio("assets/audio/spin.mp3").play().catch(() => { });*/
+    if (estaGirando) return;
 
-    // contar ganadores para mostrar número en etiqueta
     const numganador = ganadores.length;
+    const ganadorHTML = document.getElementById("ganador");
+    ganadorHTML.style.visibility = "hidden";
+    ganadorHTML.style.opacity = "0";
 
-    // ocultar etiqueta de ganador para la siguiente ronda
-    document.getElementById("ganador").style.visibility = "hidden";
-
-    //Validar input de premio vacío
     const premioInput = document.getElementById("premioInput");
     const premio = premioInput.value.trim();
 
@@ -370,19 +364,21 @@ function girar() {
         return;
     }
 
-    // animar ícono
-    const icono = document.getElementById("icono-ruleta");
-    icono.classList.add("girando-icono");
-
-    // elegibles que no han ganado
-    const disponibles = elegibles.filter(p => !ganadores.includes(p.nombre));
+    const disponibles = elegibles.filter(
+        p => !ganadores.some(g => g.nombre === p.nombre)
+    );
 
     if (disponibles.length === 0) {
         alert("Todos los elegibles ya ganaron.");
         return;
     }
 
-    // ganador lógico
+    estaGirando = true;
+    btnGirar.disabled = true;
+
+    const icono = document.getElementById("icono-ruleta");
+    icono.classList.add("girando-icono");
+
     const ganadorIndex = Math.floor(Math.random() * disponibles.length);
     const ganador = disponibles[ganadorIndex];
 
@@ -394,53 +390,26 @@ function girar() {
         c => c.nombre === ganador.nombre
     );
 
-    /* // posición final basada en índice lógico (antes de la curva personalizada)
-    const alturaItem = 225; //coincidir con altura de visor CSS
-    */
-    const alturaItem = document.querySelector(".participante").offsetHeight;
+    const primerItem = lista.querySelector(".participante");
+    const alturaItem = primerItem ? primerItem.offsetHeight : 225;
     const vueltas = visibles.length * 2;
-
     const posicionFinal = (vueltas + indexEnLista) * alturaItem;
 
-    //Anteriormente se usaba esta curva de animación, pero se cambió a una más "aleatoria" para dar sensación de giro real
-    /*lista.style.transition = "transform 4s cubic-bezier(0.2, 0.8, 0.2, 1)";*/
-
-    // nueva curva para dar sensación de giro real
     lista.style.transition = "transform 4s cubic-bezier(0.08, 0.9, 0.25, 1)";
     lista.style.transform = `translateY(-${posicionFinal}px)`;
 
     setTimeout(() => {
-
-        // detener animación de ícono
         icono.classList.remove("girando-icono");
 
-        const ganadorHTML = document.getElementById("ganador");
-
-        // mostrar etiqueta al primer ganador
         ganadorHTML.style.visibility = "visible";
         ganadorHTML.style.opacity = "1";
+        ganadorHTML.innerText = `🎉 Ganador ${numganador + 1}: ${ganador.nombre} 🎉`;
 
-        ganadorHTML.innerText =
-            `🎉 Ganador ${numganador + 1}: ${ganador.nombre} 🎉`;
-
-        // animación REAL
         ganadorHTML.animate(
             [
-                {
-                    transform: "scale(1)",
-                    color: "#fff",
-                    textShadow: "0 0 5px #afabab"
-                },
-                {
-                    transform: "scale(1.15)",
-                    color: "#fff",
-                    textShadow: "0 0 30px #afabab"
-                },
-                {
-                    transform: "scale(1)",
-                    color: "#fff",
-                    textShadow: "0 0 5px #afabab"
-                }
+                { transform: "scale(1)", color: "#fff", textShadow: "0 0 5px #afabab" },
+                { transform: "scale(1.15)", color: "#fff", textShadow: "0 0 30px #afabab" },
+                { transform: "scale(1)", color: "#fff", textShadow: "0 0 5px #afabab" }
             ],
             {
                 duration: 800,
@@ -448,40 +417,27 @@ function girar() {
             }
         );
 
-        // highlight visual
         const items = document.querySelectorAll(".participante");
         items.forEach(el => el.classList.remove("ganador"));
 
         const ganadorVisualIndex = vueltas + indexEnLista;
-
         if (items[ganadorVisualIndex]) {
-
-            // limpiar anteriores
-            items.forEach(el => el.classList.remove("ganador"));
-
-            // agregar clase al ganador
             items[ganadorVisualIndex].classList.add("ganador");
         }
 
-        // sonido final de ganador
-        new Audio("assets/audio/win.mp3").play().catch(() => { });
+        new Audio("assets/audio/win.mp3").play().catch(() => {});
 
-        // guardar ganador en el historial después de la animación para evitar que aparezca en la lista durante el giro
         setTimeout(() => {
-
             ganadores.push({
                 nombre: ganador.nombre,
                 premio: premio || "Sin premio definido"
             });
 
-            /*
-            //Limpiar automáticamente el input para la siguiente ronda
-            premioInput.value = "";
-           */
-
             renderLista();
             renderHistorial();
 
+            estaGirando = false;
+            btnGirar.disabled = false;
         }, 1800);
     }, 4000);
 }
@@ -521,6 +477,11 @@ function pantallaCompleta() {
 
 //Función para exportar ganadores a Excel usando SheetJS (XLSX)
 function ExportarGanadores() {
+
+    if (typeof XLSX === "undefined") {
+        alert("No se cargó la librería de Excel (XLSX). Verifica la conexión o usa una copia local.");
+        return;
+    }
 
     if (ganadores.length === 0) {
         alert("No hay ganadores para exportar.");

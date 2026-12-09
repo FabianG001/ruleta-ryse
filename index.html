@@ -52,12 +52,14 @@
                 <h3>🏆 Historial de Ganadores 🏆</h3>
                 <ul id="listaGanadores"></ul>
             </div>
-            <button class="btnHistorial" onclick="ExportarGanadores()">
-                <i class="fas fa-download"></i> Descargar Historial
-            </button>
-            <button class="btnHistorial" onclick="pantallaCompleta()">
-                <i class="fas fa-expand"></i> Pantalla Completa
-            </button>
+            <div class="historial-actions">
+                <button class="btnHistorial" onclick="ExportarGanadores()">
+                    <i class="fas fa-download"></i> Descargar Historial
+                </button>
+                <button class="btnHistorial" onclick="pantallaCompleta()">
+                    <i class="fas fa-expand"></i> Pantalla Completa
+                </button>
+            </div>
         </div>
     </div>
 
@@ -68,14 +70,16 @@
 
     <script>
         $(document).ready(function () {
-            $('.bxslider').bxSlider({
-                mode: 'fade',
-                auto: true,
-                pause: 10000,
-                speed: 2000,
-                controls: false,
-                pager: false <!-- Oculta la paginación -->
-            });
+            if (typeof $.fn.bxSlider === "function") {
+                $('.bxslider').bxSlider({
+                    mode: 'fade',
+                    auto: true,
+                    pause: 10000,
+                    speed: 2000,
+                    controls: false,
+                    pager: false // Oculta la paginación
+                });
+            }
         });
     </script>
 

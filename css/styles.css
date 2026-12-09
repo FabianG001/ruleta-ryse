@@ -28,22 +28,24 @@ body {
 
 .main-container {
     display: flex;
-    /* Esto pone a los hijos uno al lado del otro */
+    align-items: flex-start;
     width: 100%;
-    height: 50vh;
+    min-height: 50vh;
+    padding-bottom: 70px;
+    /* Espacio para que el footer fijo no tape nada */
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
 }
 
 .ruleta-container {
     display: flex;
-    /* Activa flexbox */
     flex-direction: column;
-    /* Alinea los elementos verticalmente */
-    justify-content: space-between;
-    /* Distribuye espacio uniforme entre elementos */
-    /*height: 56vh;*/
-    /* Opcional: define una altura (ej. el 100% de la ventana) */
+    justify-content: flex-start;
+    gap: 18px;
     width: 50vw;
-    /* Ocupa la mitad del ancho de la pantalla */
 }
 
 .ruleta-container p {
@@ -90,7 +92,8 @@ body {
     */
     width: 90%;
     max-width: 450px;
-    height: clamp(140px, 28vw, 225px); /* altura dinámica con límites mínimo y máximo */
+    height: clamp(140px, 28vw, 225px);
+    /* altura dinámica con límites mínimo y máximo */
     overflow: hidden;
     border: 5px solid #0d6efd;
     border-radius: 12px;
@@ -200,32 +203,40 @@ button:hover {
 }
 
 .historial {
-    /*flex: 1;*/
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     width: 50vw;
 }
 
 .historial-container {
-    height: 90%;
+    display: flex;
+    flex-direction: column;
+    height: 360px;
+    /* Altura acotada para forzar scroll interno cuando hay varios ganadores */
     width: 70%;
     margin: 0 auto;
     background: #ffffff;
     border-radius: 12px;
     border: 4px solid #0d6efd;
     box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+    overflow: hidden;
 }
 
 .historial-container h3 {
-    /*margin-bottom: 10px;*/
     font-size: 18px;
+    padding: 10px;
     background: #0d6efd;
     color: white;
+    flex-shrink: 0;
 }
 
 #listaGanadores {
     list-style: none;
     padding: 0;
-    max-height: 90%;
+    flex: 1;
     overflow-y: auto;
+    /* Aquí vive la barra de desplazamiento */
 }
 
 /*
@@ -311,7 +322,8 @@ button:hover {
     .main-container {
         flex-direction: column;
         height: auto;
-        gap: 20px; /* espacio entre ruleta e historial */
+        gap: 20px;
+        /* espacio entre ruleta e historial */
         padding-bottom: 80px;
     }
 
@@ -333,8 +345,20 @@ button:hover {
 
     .historial-container {
         width: 90%;
-        height: auto;
-        min-height: 300px;
+        height: 280px;
+    }
+
+    .historial-actions {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 20px;
+    }
+
+    .btnHistorial {
+        margin: 0;
     }
 
     .creditos {
