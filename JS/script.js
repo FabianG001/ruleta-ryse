@@ -310,6 +310,55 @@ let estaGirando = false;
 const lista = document.getElementById("listaColaboradores");
 const btnGirar = document.getElementById("btn-girar");
 
+// SE AGREGA PERSISTENCIA Y LA FUNCION REINICIAR SORTEO
+
+const STORAGE_KEY = "ruleta_ryse_2027_ganadores_v4";
+
+function guardarEstado() {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(ganadores));
+    } catch (e) {
+        console.warn("No se pudo guardar en localStorage:", e);
+    }
+}
+
+function cargarEstado() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+            ganadores = parsed;
+        }
+    } catch (e) {
+        console.warn("No se pudo leer localStorage:", e);
+    }
+}
+
+function reiniciarSorteo() {
+    if (estaGirando) return;
+    if (ganadores.length === 0) {
+        alert("El sorteo ya está limpio y sin ganadores registrados.");
+        return;
+    }
+
+    const confirmar = confirm(
+        "¿Seguro que deseas reiniciar el sorteo? Se borrará el historial actual de ganadores."
+    );
+    if (!confirmar) return;
+
+    ganadores = [];
+    localStorage.removeItem(STORAGE_KEY);
+
+    const ganadorHTML = document.getElementById("ganador");
+    ganadorHTML.style.visibility = "hidden";
+    ganadorHTML.style.opacity = "0";
+    ganadorHTML.innerText = "";
+
+    renderLista();
+    renderHistorial();
+}
+
 // ==========================
 // RENDER (TODOS)
 // ==========================
@@ -342,6 +391,10 @@ function renderLista() {
     const inicioRandom = Math.floor(Math.random() * visibles.length);
     lista.style.transform = `translateY(-${inicioRandom * alturaItem}px)`;
 }
+
+// Carga inicial al abrir la página (en ese orden exacto)
+cargarEstado();
+renderHistorial();
 renderLista();
 
 // ==========================
@@ -425,7 +478,7 @@ function girar() {
             items[ganadorVisualIndex].classList.add("ganador");
         }
 
-        new Audio("assets/audio/win.mp3").play().catch(() => {});
+        new Audio("assets/audio/win.mp3").play().catch(() => { });
 
         setTimeout(() => {
             ganadores.push({
@@ -433,6 +486,7 @@ function girar() {
                 premio: premio || "Sin premio definido"
             });
 
+            guardarEstado();
             renderLista();
             renderHistorial();
 
@@ -510,3 +564,19 @@ function ExportarGanadores() {
     // descargar archivo con nombre y fecha
     XLSX.writeFile(wb, `Historial_Ganadores_${fecha}.xlsx`);
 }
+
+document.addEventListener("keydown", (event) => {
+    const tag = document.activeElement ? document.activeElement.tagName : "";
+    const escribiendoEnInput = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+
+    if (event.key === "Enter" && document.activeElement && document.activeElement.id === "premioInput") {
+        event.preventDefault();
+        girar();
+        return;
+    }
+
+    if (!escribiendoEnInput && (event.key === "f" || event.key === "F")) {
+        event.preventDefault();
+        pantallaCompleta();
+    }
+});

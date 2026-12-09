@@ -35,6 +35,15 @@
             <div class="users-container">
                 <p><i class="fas fa-gift"></i>Premio de esta ronda:</p>
                 <input type="text" id="premioInput" placeholder="Escribe el premio de la ronda" maxlength="50">
+                <datalist id="catalogoPremios">
+                    <option value="Pantalla Smart TV"></option>
+                    <option value="Refrigerador"></option>
+                    <option value="Lavadora"></option>
+                    <option value="Microondas"></option>
+                    <option value="Freidora de aire"></option>
+                    <option value="Bocina portátil"></option>
+                    <option value="Vale de despensa"></option>
+                </datalist>
             </div>
             <div class="visor">
                 <div id="listaColaboradores"></div>
@@ -58,6 +67,9 @@
                 </button>
                 <button class="btnHistorial" onclick="pantallaCompleta()">
                     <i class="fas fa-expand"></i> Pantalla Completa
+                </button>
+                <button class="btnHistorial btn-reiniciar" onclick="reiniciarSorteo()">
+                    <i class="fas fa-rotate-left"></i> Reiniciar Sorteo
                 </button>
             </div>
         </div>
