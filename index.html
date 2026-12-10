@@ -8,13 +8,17 @@
     <link rel="icon" type="image/png" href="assets/img/logo-ryse.png">
     <link rel="stylesheet" href="css/styles.css">
 
-    <!-- Slider -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bxslider@4.2.17/dist/jquery.bxslider.min.css">
+    <!-- Slider con respaldo local -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bxslider@4.2.17/dist/jquery.bxslider.min.css"
+        onerror="this.onerror=null;this.href='assets/vendor/jquery.bxslider.min.css';">
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.1.1/jquery.min.js"></script>
+    <script>window.jQuery || document.write('<script src="assets/vendor/jquery.min.js"><\/script>');</script>
     <script src="https://cdn.jsdelivr.net/npm/bxslider@4.2.17/dist/jquery.bxslider.min.js"></script>
+    <script>if (!$.fn.bxSlider) { document.write('<script src="assets/vendor/jquery.bxslider.min.js"><\/script>'); }</script>
 
-    <!-- Iconos -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css">
+    <!-- Iconos con respaldo local-->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"
+        onerror="this.onerror=null;this.href='assets/vendor/fontawesome/css/all.min.css';">
 </head>
 
 <body>
@@ -34,16 +38,11 @@
         <div class="ruleta-container">
             <div class="users-container">
                 <p><i class="fas fa-gift"></i>Premio de esta ronda:</p>
-                <input type="text" id="premioInput" placeholder="Escribe el premio de la ronda" maxlength="50">
-                <datalist id="catalogoPremios">
-                    <option value="Pantalla Smart TV"></option>
-                    <option value="Refrigerador"></option>
-                    <option value="Lavadora"></option>
-                    <option value="Microondas"></option>
-                    <option value="Freidora de aire"></option>
-                    <option value="Bocina portátil"></option>
-                    <option value="Vale de despensa"></option>
-                </datalist>
+                <div class="premio-autocomplete">
+                    <input type="text" id="premioInput" placeholder="Escribe o elige el premio de la ronda"
+                        maxlength="50" autocomplete="off">
+                    <ul id="listaPremiosSugeridos" class="premios-dropdown"></ul>
+                </div>
             </div>
             <div class="visor">
                 <div id="listaColaboradores"></div>
@@ -95,8 +94,9 @@
         });
     </script>
 
-    <!-- Librería para exportar a Excel -->
+    <!-- Librería para exportar a Excel con respaldo local -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+    <script>if (typeof XLSX === 'undefined') { document.write('<script src="assets/vendor/xlsx.full.min.js"><\/script>'); }</script>
     <script src="JS/script.js"></script>
 </body>
 

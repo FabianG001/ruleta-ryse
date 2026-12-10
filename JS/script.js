@@ -1,3 +1,53 @@
+// CARGAR LOS PREMIOS DISPONIBLES
+const catalogoPremios = [
+    "Pantalla Smart TV",
+    "Refrigerador",
+    "Lavadora",
+    "Microondas",
+    "Freidora de aire",
+    "Bocina portátil",
+    "Vale de despensa"
+];
+
+const premioInputEl = document.getElementById("premioInput");
+const listaPremiosSugeridos = document.getElementById("listaPremiosSugeridos");
+
+function mostrarSugerenciasPremios(filtro = "") {
+    if (!listaPremiosSugeridos) return;
+    const texto = filtro.trim().toLowerCase();
+    const coincidencias = catalogoPremios.filter(p =>
+        p.toLowerCase().includes(texto)
+    );
+
+    listaPremiosSugeridos.innerHTML = "";
+
+    if (coincidencias.length === 0) {
+        listaPremiosSugeridos.classList.remove("visible");
+        return;
+    }
+
+    coincidencias.forEach(premio => {
+        const li = document.createElement("li");
+        li.textContent = premio;
+        li.addEventListener("mousedown", (e) => {
+            e.preventDefault(); // Evita que el input pierda el foco antes de asignar el valor
+            premioInputEl.value = premio;
+            listaPremiosSugeridos.classList.remove("visible");
+        });
+        listaPremiosSugeridos.appendChild(li);
+    });
+
+    listaPremiosSugeridos.classList.add("visible");
+}
+
+if (premioInputEl && listaPremiosSugeridos) {
+    premioInputEl.addEventListener("focus", () => mostrarSugerenciasPremios(premioInputEl.value));
+    premioInputEl.addEventListener("input", () => mostrarSugerenciasPremios(premioInputEl.value));
+    premioInputEl.addEventListener("blur", () => {
+        setTimeout(() => listaPremiosSugeridos.classList.remove("visible"), 150);
+    });
+}
+
 // Obtener referencia al elemento HTML donde se mostrarán los ganadores
 const listaGanadoresHTML = document.getElementById("listaGanadores");
 
@@ -279,6 +329,15 @@ const colaboradores = [
     { nombre: "PEREZ MORENO JOSEFINA", ingreso: "2005-06-16" }
 ];
 
+// CARGAR AUDIO PARA EL GIRO DE LA RULETA
+const audioSpin = new Audio("assets/audio/spin.mp3");
+audioSpin.loop = true;
+
+function detenerAudioGiro() {
+    audioSpin.pause();
+    audioSpin.currentTime = 0;
+}
+
 // ==========================
 // CONFIGURACIÓN Y VALIDACIÓN DE ANTIGÜEDAD
 // ==========================
@@ -336,6 +395,9 @@ function cargarEstado() {
 }
 
 function reiniciarSorteo() {
+
+    detenerAudioGiro();
+    
     if (estaGirando) return;
     if (ganadores.length === 0) {
         alert("El sorteo ya está limpio y sin ganadores registrados.");
@@ -429,6 +491,9 @@ function girar() {
     estaGirando = true;
     btnGirar.disabled = true;
 
+    audioSpin.currentTime = 0;
+    audioSpin.play().catch(() => { });
+
     const icono = document.getElementById("icono-ruleta");
     icono.classList.add("girando-icono");
 
@@ -478,6 +543,7 @@ function girar() {
             items[ganadorVisualIndex].classList.add("ganador");
         }
 
+        detenerAudioGiro();
         new Audio("assets/audio/win.mp3").play().catch(() => { });
 
         setTimeout(() => {
