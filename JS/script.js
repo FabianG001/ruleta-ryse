@@ -12,27 +12,53 @@ const catalogoPremios = [
 const premioInputEl = document.getElementById("premioInput");
 const listaPremiosSugeridos = document.getElementById("listaPremiosSugeridos");
 
+let indicePremioActivo = -1;
+let sugerenciasActuales = [];
+
+function actualizarResaltadoPremios() {
+    if (!listaPremiosSugeridos) return;
+    const items = listaPremiosSugeridos.querySelectorAll("li");
+    items.forEach((li, idx) => {
+        const esActivo = idx === indicePremioActivo;
+        li.classList.toggle("activa", esActivo);
+        if (esActivo) {
+            li.scrollIntoView({ block: "nearest" });
+        }
+    });
+}
+
+function seleccionarPremio(premio) {
+    if (!premioInputEl || !listaPremiosSugeridos) return;
+    premioInputEl.value = premio;
+    indicePremioActivo = -1;
+    listaPremiosSugeridos.classList.remove("visible");
+}
+
 function mostrarSugerenciasPremios(filtro = "") {
     if (!listaPremiosSugeridos) return;
     const texto = filtro.trim().toLowerCase();
-    const coincidencias = catalogoPremios.filter(p =>
+    sugerenciasActuales = catalogoPremios.filter(p =>
         p.toLowerCase().includes(texto)
     );
+    indicePremioActivo = -1;
 
     listaPremiosSugeridos.innerHTML = "";
 
-    if (coincidencias.length === 0) {
+    if (sugerenciasActuales.length === 0) {
         listaPremiosSugeridos.classList.remove("visible");
         return;
     }
 
-    coincidencias.forEach(premio => {
+    sugerenciasActuales.forEach((premio, idx) => {
         const li = document.createElement("li");
         li.textContent = premio;
+        li.addEventListener("mouseenter", () => {
+            indicePremioActivo = idx;
+            actualizarResaltadoPremios();
+        });
         li.addEventListener("mousedown", (e) => {
             e.preventDefault(); // Evita que el input pierda el foco antes de asignar el valor
-            premioInputEl.value = premio;
-            listaPremiosSugeridos.classList.remove("visible");
+            seleccionarPremio(premio);
         });
         listaPremiosSugeridos.appendChild(li);
     });
@@ -43,8 +69,53 @@ function mostrarSugerenciasPremios(filtro = "") {
 if (premioInputEl && listaPremiosSugeridos) {
     premioInputEl.addEventListener("focus", () => mostrarSugerenciasPremios(premioInputEl.value));
     premioInputEl.addEventListener("input", () => mostrarSugerenciasPremios(premioInputEl.value));
+
+    premioInputEl.addEventListener("keydown", (e) => {
+        const menuVisible = listaPremiosSugeridos.classList.contains("visible");
+
+        if (e.key === "ArrowDown") {
+            if (!menuVisible) {
+                mostrarSugerenciasPremios(premioInputEl.value);
+            }
+            if (sugerenciasActuales.length > 0) {
+                e.preventDefault();
+                indicePremioActivo = (indicePremioActivo + 1) % sugerenciasActuales.length;
+                actualizarResaltadoPremios();
+            }
+            return;
+        }
+
+        if (e.key === "ArrowUp") {
+            if (menuVisible && sugerenciasActuales.length > 0) {
+                e.preventDefault();
+                indicePremioActivo =
+                    (indicePremioActivo - 1 + sugerenciasActuales.length) % sugerenciasActuales.length;
+                actualizarResaltadoPremios();
+            }
+            return;
+        }
+
+        if ((e.key === "Enter" || e.key === "Tab") && menuVisible && indicePremioActivo >= 0) {
+            const elegido = sugerenciasActuales[indicePremioActivo];
+            if (elegido) {
+                e.preventDefault();
+                e.stopPropagation(); // Evita que Enter dispare girar() al confirmar la opción
+                seleccionarPremio(elegido);
+            }
+            return;
+        }
+
+        if (e.key === "Escape" && menuVisible) {
+            indicePremioActivo = -1;
+            listaPremiosSugeridos.classList.remove("visible");
+        }
+    });
+
     premioInputEl.addEventListener("blur", () => {
-        setTimeout(() => listaPremiosSugeridos.classList.remove("visible"), 150);
+        setTimeout(() => {
+            indicePremioActivo = -1;
+            listaPremiosSugeridos.classList.remove("visible");
+        }, 150);
     });
 }
 
@@ -397,7 +468,7 @@ function cargarEstado() {
 function reiniciarSorteo() {
 
     detenerAudioGiro();
-    
+
     if (estaGirando) return;
     if (ganadores.length === 0) {
         alert("El sorteo ya está limpio y sin ganadores registrados.");
@@ -484,7 +555,7 @@ function girar() {
     );
 
     if (disponibles.length === 0) {
-        alert("Todos los elegibles ya ganaron.");
+        alert("Todos los disponibles ya ganaron.");  // If para saber si todos los elegibles ya ganaron
         return;
     }
 
@@ -556,6 +627,13 @@ function girar() {
             renderLista();
             renderHistorial();
 
+            // Limpiar el campo del premio desde el principio del giro
+            premioInput.value = "";
+            if (listaPremiosSugeridos) {
+                indicePremioActivo = -1;
+                listaPremiosSugeridos.classList.remove("visible");
+            }
+
             estaGirando = false;
             btnGirar.disabled = false;
         }, 1800);
@@ -570,6 +648,10 @@ function renderHistorial() {
     ganadores.forEach((g, index) => {
 
         const li = document.createElement("li");
+
+        if (index === ganadores.length - 1) {
+            li.classList.add("ultimo-ganador");
+        }
 
         li.innerHTML = `
             <span class="ganador-nombre">
