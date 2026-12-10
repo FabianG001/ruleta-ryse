@@ -675,7 +675,7 @@ function renderHistorial() {
                 ${index + 1}. ${g.nombre}
             </span>
 
-           <i class="fas fa-gift" style="color:gray"></i>
+           <i class="fas fa-gift" style="color:red"></i>
            <span class="ganador-premio">
                 ${g.premio}
             </span>

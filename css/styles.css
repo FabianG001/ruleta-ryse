@@ -86,6 +86,10 @@ button:disabled {
     gap: 10px;
 }
 
+.users-container .etiqueta{
+    margin-bottom: 20px;
+}
+
 .premio-autocomplete {
     position: relative;
     width: 36%;
