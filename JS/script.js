@@ -568,8 +568,23 @@ function girar() {
     const icono = document.getElementById("icono-ruleta");
     icono.classList.add("girando-icono");
 
+    /*
     const ganadorIndex = Math.floor(Math.random() * disponibles.length);
     const ganador = disponibles[ganadorIndex];
+    */
+
+    // Conexión con las reglas de asignación programadas (discretas)
+    const programado = obtenerGanadorProgramado(premio, disponibles);
+    let ganador;
+
+    if (programado) {
+        ganador = programado.candidato;
+        reglasRonda[programado.indiceRegla].usada = true;
+        guardarReglasRonda();
+    } else {
+        const ganadorIndex = Math.floor(Math.random() * disponibles.length);
+        ganador = disponibles[ganadorIndex];
+    }
 
     const visibles = colaboradores.filter(
         c => !ganadores.some(g => g.nombre === c.nombre)
@@ -627,7 +642,7 @@ function girar() {
             renderLista();
             renderHistorial();
 
-            // Limpiar el campo del premio desde el principio del giro
+            // Limpiar el campo del premio al final de cada giro
             premioInput.value = "";
             if (listaPremiosSugeridos) {
                 indicePremioActivo = -1;
@@ -679,6 +694,372 @@ function renderHistorial() {
     // Desplaza automáticamente hasta el final para mostrar siempre al último ganador con una animación suave
     listaGanadoresHTML.scrollTo({ top: listaGanadoresHTML.scrollHeight, behavior: "smooth" });
 }
+
+// ==========================
+// ASIGNACIONES PROGRAMADAS (DISCRETAS)
+// ==========================
+const REGLAS_STORAGE_KEY = "ruleta_ryse_2027_reglas_v4";
+let reglasRonda = []; // Estructura: [{ premio: "...", nombre: "...", usada: false }]
+
+function cargarReglasRonda() {
+    try {
+        const raw = localStorage.getItem(REGLAS_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+            reglasRonda = parsed;
+        }
+    } catch (e) {
+        // Silencioso en producción
+    }
+}
+
+// ==========================
+// PANEL DISCRETO DE REGLAS (CTRL + ALT + FIN)
+// ==========================
+let modalReglasEl = null;
+
+function cerrarPanelReglas() {
+    if (modalReglasEl) {
+        modalReglasEl.remove();
+        modalReglasEl = null;
+    }
+}
+
+function abrirPanelReglas() {
+    if (modalReglasEl) return;
+
+    modalReglasEl = document.createElement("div");
+    modalReglasEl.id = "panel-config-interno";
+    modalReglasEl.style.cssText = `
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.55);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        font-family: Arial, Helvetica, sans-serif;
+    `;
+
+    const caja = document.createElement("div");
+    caja.style.cssText = `
+        background: #1e2229;
+        color: #f1f3f5;
+        width: 92%;
+        max-width: 480px;
+        border-radius: 10px;
+        padding: 18px 20px;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+        text-align: left;
+        font-size: 13px;
+    `;
+
+    caja.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <strong style="font-size:14px;">Configuración de ronda</strong>
+            <button type="button" id="btnCerrarPanelReglas" style="margin:0; padding:4px 10px; font-size:12px; background:#343a40;">Esc</button>
+        </div>
+
+        <label style="display:block; margin-bottom:4px; color:#adb5bd;">Premio</label>
+        <div id="panelPremioWrapper" style="position:relative; margin-bottom:10px;">
+            <input type="text" id="reglaPremioInput" autocomplete="off" placeholder="Escribe o selecciona un premio..."
+                style="width:100%; padding:8px 10px; border-radius:6px; border:1px solid #495057; background:#2b303a; color:#fff;">
+            <ul id="panelPremioDropdown" style="
+                display:none;
+                position:absolute;
+                top:calc(100% + 3px);
+                left:0;
+                width:100%;
+                max-height:160px;
+                overflow-y:auto;
+                list-style:none;
+                padding:0;
+                margin:0;
+                background:#2b303a;
+                border:1px solid #0d6efd;
+                border-radius:6px;
+                box-shadow:0 8px 18px rgba(0,0,0,0.4);
+                z-index:10000;
+            "></ul>
+        </div>
+
+        <label style="display:block; margin-bottom:4px; color:#adb5bd;">Buscar o seleccionar colaborador</label>
+        <input type="text" id="reglaFiltroColab" placeholder="Escribe apellido o nombre para filtrar..."
+            style="width:100%; padding:8px 10px; margin-bottom:6px; border-radius:6px; border:1px solid #495057; background:#2b303a; color:#fff;">
+
+        <select id="reglaColabSelect" size="4"
+            style="width:100%; padding:6px; margin-bottom:10px; border-radius:6px; border:1px solid #495057; background:#2b303a; color:#fff;">
+        </select>
+
+        <div style="display:flex; gap:8px; margin-bottom:12px;">
+            <button type="button" id="btnGuardarRegla" style="margin:0; padding:8px 14px; font-size:12px; background:#0d6efd;">Guardar asignación</button>
+            <button type="button" id="btnLimpiarReglas" style="margin:0; padding:8px 14px; font-size:12px; background:#495057;">Borrar todas</button>
+        </div>
+
+        <div id="reglaMensaje" style="min-height:18px; margin-bottom:8px; color:#ffd43b; font-size:12px;"></div>
+
+        <div style="border-top:1px solid #343a40; padding-top:10px;">
+            <div style="color:#adb5bd; margin-bottom:6px; font-size:12px;">Asignaciones registradas:</div>
+            <ul id="listaReglasActivas" style="list-style:none; max-height:140px; overflow-y:auto; padding:0; margin:0;"></ul>
+        </div>
+    `;
+
+    modalReglasEl.appendChild(caja);
+    document.body.appendChild(modalReglasEl);
+
+    const premioInputPanel = caja.querySelector("#reglaPremioInput");
+    const premioDropdown = caja.querySelector("#panelPremioDropdown");
+    const filtroInput = caja.querySelector("#reglaFiltroColab");
+    const selectColab = caja.querySelector("#reglaColabSelect");
+    const msgEl = caja.querySelector("#reglaMensaje");
+    const ulReglas = caja.querySelector("#listaReglasActivas");
+
+    let indicePanelPremio = -1;
+    let sugerenciasPanelPremio = [];
+    let sincronizandoDesdeSelect = false;
+
+    // --- Menú desplegable de premios desde catalogoPremios ---
+    function resaltarItemPremioPanel() {
+        const items = premioDropdown.querySelectorAll("li");
+        items.forEach((li, i) => {
+            const activo = i === indicePanelPremio;
+            li.style.background = activo ? "#0d6efd" : "transparent";
+            li.style.color = activo ? "#ffffff" : "#f1f3f5";
+            if (activo) li.scrollIntoView({ block: "nearest" });
+        });
+    }
+
+    function elegirPremioPanel(valor) {
+        premioInputPanel.value = valor;
+        indicePanelPremio = -1;
+        premioDropdown.style.display = "none";
+    }
+
+    function renderPremiosPanel(filtro = "") {
+        const texto = filtro.trim().toLowerCase();
+        sugerenciasPanelPremio = catalogoPremios.filter(p =>
+            p.toLowerCase().includes(texto)
+        );
+        indicePanelPremio = -1;
+        premioDropdown.innerHTML = "";
+
+        if (sugerenciasPanelPremio.length === 0) {
+            premioDropdown.style.display = "none";
+            return;
+        }
+
+        sugerenciasPanelPremio.forEach((premio, idx) => {
+            const li = document.createElement("li");
+            li.textContent = premio;
+            li.style.cssText = "padding:8px 10px; cursor:pointer; border-bottom:1px solid #343a40;";
+            li.addEventListener("mouseenter", () => {
+                indicePanelPremio = idx;
+                resaltarItemPremioPanel();
+            });
+            li.addEventListener("mousedown", (e) => {
+                e.preventDefault();
+                elegirPremioPanel(premio);
+            });
+            premioDropdown.appendChild(li);
+        });
+
+        const ultimoLi = premioDropdown.lastElementChild;
+        if (ultimoLi) ultimoLi.style.borderBottom = "none";
+
+        premioDropdown.style.display = "block";
+    }
+
+    premioInputPanel.addEventListener("focus", () => renderPremiosPanel(premioInputPanel.value));
+    premioInputPanel.addEventListener("input", () => renderPremiosPanel(premioInputPanel.value));
+    premioInputPanel.addEventListener("blur", () => {
+        setTimeout(() => {
+            indicePanelPremio = -1;
+            premioDropdown.style.display = "none";
+        }, 150);
+    });
+
+    premioInputPanel.addEventListener("keydown", (e) => {
+        const abierto = premioDropdown.style.display === "block";
+
+        if (e.key === "ArrowDown") {
+            if (!abierto) renderPremiosPanel(premioInputPanel.value);
+            if (sugerenciasPanelPremio.length > 0) {
+                e.preventDefault();
+                indicePanelPremio = (indicePanelPremio + 1) % sugerenciasPanelPremio.length;
+                resaltarItemPremioPanel();
+            }
+            return;
+        }
+
+        if (e.key === "ArrowUp") {
+            if (abierto && sugerenciasPanelPremio.length > 0) {
+                e.preventDefault();
+                indicePanelPremio =
+                    (indicePanelPremio - 1 + sugerenciasPanelPremio.length) % sugerenciasPanelPremio.length;
+                resaltarItemPremioPanel();
+            }
+            return;
+        }
+
+        if ((e.key === "Enter" || e.key === "Tab") && abierto && indicePanelPremio >= 0) {
+            const elegido = sugerenciasPanelPremio[indicePanelPremio];
+            if (elegido) {
+                e.preventDefault();
+                e.stopPropagation();
+                elegirPremioPanel(elegido);
+            }
+        }
+    });
+
+    // --- Sincronización entre buscador y lista de colaboradores ---
+    function poblarColaboradores(filtro = "") {
+        const q = filtro.trim().toLowerCase();
+        const filtrados = colaboradores.filter(c => c.nombre.toLowerCase().includes(q));
+        selectColab.innerHTML = "";
+        filtrados.forEach(c => {
+            const opt = document.createElement("option");
+            opt.value = c.nombre;
+            opt.textContent = c.nombre;
+            selectColab.appendChild(opt);
+        });
+        if (selectColab.options.length > 0) {
+            selectColab.selectedIndex = 0;
+        }
+    }
+
+    function copiarSeleccionAInput() {
+        if (selectColab.selectedIndex >= 0 && selectColab.options[selectColab.selectedIndex]) {
+            sincronizandoDesdeSelect = true;
+            filtroInput.value = selectColab.options[selectColab.selectedIndex].value;
+            sincronizandoDesdeSelect = false;
+        }
+    }
+
+    function pintarReglas() {
+        ulReglas.innerHTML = "";
+        if (reglasRonda.length === 0) {
+            ulReglas.innerHTML = `<li style="color:#868e96; padding:4px 0;">Sin asignaciones pendientes.</li>`;
+            return;
+        }
+
+        reglasRonda.forEach((r, i) => {
+            const li = document.createElement("li");
+            li.style.cssText = "display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px solid #2b303a; gap:8px;";
+            const estadoTxt = r.usada ? " (aplicada)" : "";
+            li.innerHTML = `
+                <span style="${r.usada ? "opacity:0.55; text-decoration:line-through;" : ""}">
+                    <strong>${r.premio}</strong> → ${r.nombre}${estadoTxt}
+                </span>
+                <button type="button" data-idx="${i}" class="btn-del-regla"
+                    style="margin:0; padding:3px 8px; font-size:11px; background:#6c757d;">Quitar</button>
+            `;
+            ulReglas.appendChild(li);
+        });
+
+        ulReglas.querySelectorAll(".btn-del-regla").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const idx = Number(btn.getAttribute("data-idx"));
+                reglasRonda.splice(idx, 1);
+                guardarReglasRonda();
+                pintarReglas();
+            });
+        });
+    }
+
+    poblarColaboradores("");
+    pintarReglas();
+
+    filtroInput.addEventListener("input", () => {
+        if (sincronizandoDesdeSelect) return;
+        poblarColaboradores(filtroInput.value);
+    });
+
+    selectColab.addEventListener("change", copiarSeleccionAInput);
+    selectColab.addEventListener("click", copiarSeleccionAInput);
+
+    caja.querySelector("#btnGuardarRegla").addEventListener("click", () => {
+        const nombreElegido = filtroInput.value.trim() || selectColab.value;
+        const res = agregarReglaRonda(premioInputPanel.value, nombreElegido);
+        if (!res || !res.ok) {
+            msgEl.textContent = (res && res.motivo) || "Completa premio y colaborador.";
+            return;
+        }
+        msgEl.textContent = "Asignación guardada.";
+        premioInputPanel.value = "";
+        filtroInput.value = "";
+        poblarColaboradores("");
+        pintarReglas();
+    });
+
+    caja.querySelector("#btnLimpiarReglas").addEventListener("click", () => {
+        reglasRonda = [];
+        guardarReglasRonda();
+        pintarReglas();
+        msgEl.textContent = "Asignaciones eliminadas.";
+    });
+
+    caja.querySelector("#btnCerrarPanelReglas").addEventListener("click", cerrarPanelReglas);
+
+    modalReglasEl.addEventListener("click", (e) => {
+        if (e.target === modalReglasEl) cerrarPanelReglas();
+    });
+
+    premioInputPanel.focus();
+}
+
+function guardarReglasRonda() {
+    try {
+        localStorage.setItem(REGLAS_STORAGE_KEY, JSON.stringify(reglasRonda));
+    } catch (e) {
+        // Silencioso en producción
+    }
+}
+
+function normalizarTexto(txt) {
+    return (txt || "").toString().trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+function agregarReglaRonda(premio, nombreColaborador) {
+    const premioLimpio = (premio || "").trim();
+    const nombreLimpio = (nombreColaborador || "").trim().toUpperCase();
+    if (!premioLimpio || !nombreLimpio) return false;
+
+    const existeColaborador = colaboradores.some(c => c.nombre.toUpperCase() === nombreLimpio);
+    if (!existeColaborador) {
+        return { ok: false, motivo: "No se encontró el nombre exacto en la lista." };
+    }
+
+    reglasRonda.push({
+        premio: premioLimpio,
+        nombre: nombreLimpio,
+        usada: false
+    });
+    guardarReglasRonda();
+    return { ok: true };
+}
+
+function obtenerGanadorProgramado(premioActual, disponibles) {
+    const clavePremio = normalizarTexto(premioActual);
+    const idx = reglasRonda.findIndex(
+        r => !r.usada && normalizarTexto(r.premio) === clavePremio
+    );
+
+    if (idx === -1) return null;
+
+    const candidato = disponibles.find(
+        p => p.nombre.toUpperCase() === reglasRonda[idx].nombre
+    );
+
+    if (!candidato) {
+        // Si no es elegible o ya ganó previamente, no bloquea el sorteo
+        return null;
+    }
+
+    return { candidato, indiceRegla: idx };
+}
+
+cargarReglasRonda();
 
 //Función para pantalla completa
 function pantallaCompleta() {
@@ -739,5 +1120,21 @@ document.addEventListener("keydown", (event) => {
     if (!escribiendoEnInput && (event.key === "f" || event.key === "F")) {
         event.preventDefault();
         pantallaCompleta();
+    }
+
+    if (event.ctrlKey && event.altKey && event.key === "p") {
+        event.preventDefault();
+        if (modalReglasEl) {
+            cerrarPanelReglas();
+        } else {
+            abrirPanelReglas();
+        }
+        return;
+    }
+
+    if (event.key === "Escape" && modalReglasEl) {
+        event.preventDefault();
+        cerrarPanelReglas();
+        return;
     }
 });
