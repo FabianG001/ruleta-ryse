@@ -715,7 +715,7 @@ function cargarReglasRonda() {
 }
 
 // ==========================
-// PANEL DISCRETO DE REGLAS (CTRL + ALT + FIN)
+// PANEL DISCRETO DE REGLAS (CTRL + ALT + p)
 // ==========================
 let modalReglasEl = null;
 
