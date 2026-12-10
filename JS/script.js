@@ -135,7 +135,7 @@ const colaboradores = [
     { nombre: "AYALA MEJIA ELVIRA", ingreso: "2025-12-30" },
     { nombre: "MEDINA SERRANO VICTOR MANUEL", ingreso: "2025-12-30" },
     { nombre: "CHAVEZ MARTINEZ GERARDO", ingreso: "2026-07-28" },
-    { nombre: "MOSQUEDA VAZQUEZ ALEJANDRA", ingreso: "2025-12-16" },
+    { nombre: "MOSQUEDA VAZQUEZ ALEJANDRA", ingreso: "2024-12-16" },
     { nombre: "VILLEDA VILLANUEVA LILIANA", ingreso: "2011-04-16" },
     { nombre: "RAZO GARCIA JESUS MIGUEL", ingreso: "2011-06-16" },
     { nombre: "RAMIREZ FLORES GABRIELA", ingreso: "2012-02-01" },
@@ -649,6 +649,8 @@ function girar() {
                 listaPremiosSugeridos.classList.remove("visible");
             }
 
+            premioInput.focus();
+
             estaGirando = false;
             btnGirar.disabled = false;
         }, 1800);
@@ -713,6 +715,12 @@ function cargarReglasRonda() {
         // Silencioso en producción
     }
 }
+
+window.addEventListener("storage", (event) => {
+    if (event.key === REGLAS_STORAGE_KEY) {
+        cargarReglasRonda();
+    }
+});
 
 // ==========================
 // PANEL DISCRETO DE REGLAS (CTRL + ALT + p)
@@ -1008,6 +1016,358 @@ function abrirPanelReglas() {
     premioInputPanel.focus();
 }
 
+let ventanaPanelReglas = null;
+
+function calcularPosicionVentanaPanel(ancho = 500, alto = 560) {
+    const extendida = Boolean(window.screen && window.screen.isExtended);
+    const screenX = window.screenX || window.screenLeft || 0;
+    const screenY = window.screenY || window.screenTop || 0;
+    const availW = (window.screen && window.screen.availWidth) || window.innerWidth;
+    const availH = (window.screen && window.screen.availHeight) || window.innerHeight;
+
+    if (extendida) {
+        // Si la ruleta está desplazada a otra pantalla, coloca el panel en la pantalla base (0)
+        if (screenX > 100 || screenX < -100) {
+            return { left: 40, top: 40 };
+        }
+        // Si la ruleta está en la pantalla principal, intenta mandarlo a la pantalla contigua
+        return { left: availW + 40, top: 40 };
+    }
+
+    const left = Math.max(20, screenX + Math.round((availW - ancho) / 2));
+    const top = Math.max(20, screenY + Math.round((availH - alto) / 2));
+    return { left, top };
+}
+
+function abrirPanelEnPantallaLibre() {
+    if (ventanaPanelReglas && !ventanaPanelReglas.closed) {
+        ventanaPanelReglas.focus();
+        return;
+    }
+
+    const ancho = 500;
+    const alto = 560;
+    const pos = calcularPosicionVentanaPanel(ancho, alto);
+
+    const features = [
+        `width=${ancho}`,
+        `height=${alto}`,
+        `left=${pos.left}`,
+        `top=${pos.top}`,
+        "resizable=yes",
+        "scrollbars=yes",
+        "toolbar=no",
+        "menubar=no",
+        "location=no",
+        "status=no"
+    ].join(",");
+
+    const popup = window.open("", "PanelAsignacionesRyse", features);
+
+    // Respaldo si el navegador bloquea la ventana emergente
+    if (!popup) {
+        abrirPanelReglas();
+        return;
+    }
+
+    ventanaPanelReglas = popup;
+    const premiosJSON = JSON.stringify(catalogoPremios);
+    const colabJSON = JSON.stringify(colaboradores.map(c => c.nombre));
+
+    popup.document.open();
+    popup.document.write(`<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Configuración de ronda</title>
+<style>
+    * { box-sizing: border-box; }
+    body {
+        margin: 0;
+        padding: 18px;
+        background: #1e2229;
+        color: #f1f3f5;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 13px;
+    }
+    label { display: block; margin-bottom: 4px; color: #adb5bd; }
+    input, select {
+        width: 100%;
+        padding: 8px 10px;
+        border-radius: 6px;
+        border: 1px solid #495057;
+        background: #2b303a;
+        color: #fff;
+        font-size: 13px;
+    }
+    .campo-grupo { position: relative; margin-bottom: 10px; }
+    #dropdownPremios {
+        display: none;
+        position: absolute;
+        top: calc(100% + 3px);
+        left: 0;
+        width: 100%;
+        max-height: 150px;
+        overflow-y: auto;
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        background: #2b303a;
+        border: 1px solid #0d6efd;
+        border-radius: 6px;
+        z-index: 50;
+    }
+    #dropdownPremios li {
+        padding: 8px 10px;
+        cursor: pointer;
+        border-bottom: 1px solid #343a40;
+    }
+    #dropdownPremios li:last-child { border-bottom: none; }
+    #dropdownPremios li.activa, #dropdownPremios li:hover {
+        background: #0d6efd;
+        color: #fff;
+    }
+    select { margin-top: 6px; }
+    .acciones { display: flex; gap: 8px; margin: 12px 0; }
+    button {
+        border: none;
+        border-radius: 6px;
+        padding: 8px 14px;
+        color: #fff;
+        cursor: pointer;
+        font-size: 12px;
+    }
+    #btnGuardar { background: #0d6efd; }
+    #btnLimpiar { background: #495057; }
+    #mensaje { min-height: 18px; color: #ffd43b; font-size: 12px; margin-bottom: 8px; }
+    .lista-box { border-top: 1px solid #343a40; padding-top: 10px; }
+    ul.reglas { list-style: none; padding: 0; margin: 6px 0 0; max-height: 160px; overflow-y: auto; }
+    ul.reglas li {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 0;
+        border-bottom: 1px solid #2b303a;
+    }
+    .btn-quitar { background: #6c757d; padding: 3px 8px; font-size: 11px; }
+</style>
+</head>
+<body>
+    <div class="campo-grupo">
+        <label>Premio</label>
+        <input type="text" id="premioInput" autocomplete="off" placeholder="Escribe o selecciona un premio...">
+        <ul id="dropdownPremios"></ul>
+    </div>
+
+    <div class="campo-grupo">
+        <label>Buscar o seleccionar colaborador</label>
+        <input type="text" id="filtroColab" placeholder="Escribe apellido o nombre para filtrar...">
+        <select id="selectColab" size="4"></select>
+    </div>
+
+    <div class="acciones">
+        <button type="button" id="btnGuardar">Guardar asignación</button>
+        <button type="button" id="btnLimpiar">Borrar todas</button>
+    </div>
+
+    <div id="mensaje"></div>
+
+    <div class="lista-box">
+        <label>Asignaciones registradas:</label>
+        <ul id="listaReglas" class="reglas"></ul>
+    </div>
+
+<script>
+    const STORAGE_KEY = ${JSON.stringify(REGLAS_STORAGE_KEY)};
+    const catalogo = ${premiosJSON};
+    const nombresColab = ${colabJSON};
+
+    const premioInput = document.getElementById("premioInput");
+    const dropdown = document.getElementById("dropdownPremios");
+    const filtroColab = document.getElementById("filtroColab");
+    const selectColab = document.getElementById("selectColab");
+    const mensajeEl = document.getElementById("mensaje");
+    const listaReglasEl = document.getElementById("listaReglas");
+
+    let idxActivo = -1;
+    let filtradosPremio = [];
+    let sincronizando = false;
+
+    function leerReglas() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            const parsed = raw ? JSON.parse(raw) : [];
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function guardarReglas(arr) {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+        } catch (e) {}
+    }
+
+    function pintarDropdown(filtro = "") {
+        const q = filtro.trim().toLowerCase();
+        filtradosPremio = catalogo.filter(p => p.toLowerCase().includes(q));
+        idxActivo = -1;
+        dropdown.innerHTML = "";
+        if (!filtradosPremio.length) {
+            dropdown.style.display = "none";
+            return;
+        }
+        filtradosPremio.forEach((premio, i) => {
+            const li = document.createElement("li");
+            li.textContent = premio;
+            li.addEventListener("mouseenter", () => {
+                idxActivo = i;
+                actualizarResaltado();
+            });
+            li.addEventListener("mousedown", (e) => {
+                e.preventDefault();
+                elegirPremio(premio);
+            });
+            dropdown.appendChild(li);
+        });
+        dropdown.style.display = "block";
+    }
+
+    function actualizarResaltado() {
+        dropdown.querySelectorAll("li").forEach((li, i) => {
+            const act = i === idxActivo;
+            li.classList.toggle("activa", act);
+            if (act) li.scrollIntoView({ block: "nearest" });
+        });
+    }
+
+    function elegirPremio(val) {
+        premioInput.value = val;
+        idxActivo = -1;
+        dropdown.style.display = "none";
+    }
+
+    premioInput.addEventListener("focus", () => pintarDropdown(premioInput.value));
+    premioInput.addEventListener("input", () => pintarDropdown(premioInput.value));
+    premioInput.addEventListener("blur", () => setTimeout(() => { dropdown.style.display = "none"; }, 150));
+    premioInput.addEventListener("keydown", (e) => {
+        const abierto = dropdown.style.display === "block";
+        if (e.key === "ArrowDown") {
+            if (!abierto) pintarDropdown(premioInput.value);
+            if (filtradosPremio.length) {
+                e.preventDefault();
+                idxActivo = (idxActivo + 1) % filtradosPremio.length;
+                actualizarResaltado();
+            }
+        } else if (e.key === "ArrowUp" && abierto && filtradosPremio.length) {
+            e.preventDefault();
+            idxActivo = (idxActivo - 1 + filtradosPremio.length) % filtradosPremio.length;
+            actualizarResaltado();
+        } else if ((e.key === "Enter" || e.key === "Tab") && abierto && idxActivo >= 0) {
+            e.preventDefault();
+            elegirPremio(filtradosPremio[idxActivo]);
+        }
+    });
+
+    function poblarColab(filtro = "") {
+        const q = filtro.trim().toLowerCase();
+        const matches = nombresColab.filter(n => n.toLowerCase().includes(q));
+        selectColab.innerHTML = "";
+        matches.forEach(n => {
+            const opt = document.createElement("option");
+            opt.value = n;
+            opt.textContent = n;
+            selectColab.appendChild(opt);
+        });
+        if (selectColab.options.length > 0) selectColab.selectedIndex = 0;
+    }
+
+    function copiarColab() {
+        if (selectColab.selectedIndex >= 0) {
+            sincronizando = true;
+            filtroColab.value = selectColab.options[selectColab.selectedIndex].value;
+            sincronizando = false;
+        }
+    }
+
+    filtroColab.addEventListener("input", () => {
+        if (!sincronizando) poblarColab(filtroColab.value);
+    });
+    selectColab.addEventListener("change", copiarColab);
+    selectColab.addEventListener("click", copiarColab);
+
+    function renderReglas() {
+        const reglas = leerReglas();
+        listaReglasEl.innerHTML = "";
+        if (!reglas.length) {
+            listaReglasEl.innerHTML = "<li style='color:#868e96;'>Sin asignaciones pendientes.</li>";
+            return;
+        }
+        reglas.forEach((r, idx) => {
+            const li = document.createElement("li");
+            const usadaTxt = r.usada ? " (aplicada)" : "";
+            li.innerHTML = "<span style='" + (r.usada ? "opacity:0.55;text-decoration:line-through;" : "") + "'><strong>" + r.premio + "</strong> → " + r.nombre + usadaTxt + "</span>";
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "btn-quitar";
+            btn.textContent = "Quitar";
+            btn.addEventListener("click", () => {
+                const actual = leerReglas();
+                actual.splice(idx, 1);
+                guardarReglas(actual);
+                renderReglas();
+            });
+            li.appendChild(btn);
+            listaReglasEl.appendChild(li);
+        });
+    }
+
+    document.getElementById("btnGuardar").addEventListener("click", () => {
+        const premio = premioInput.value.trim();
+        const nombre = (filtroColab.value.trim() || selectColab.value || "").toUpperCase();
+        if (!premio || !nombre) {
+            mensajeEl.textContent = "Completa premio y colaborador.";
+            return;
+        }
+        if (!nombresColab.some(n => n.toUpperCase() === nombre)) {
+            mensajeEl.textContent = "No se encontró el nombre exacto en la lista.";
+            return;
+        }
+        const reglas = leerReglas();
+        reglas.push({ premio, nombre, usada: false });
+        guardarReglas(reglas);
+        premioInput.value = "";
+        filtroColab.value = "";
+        poblarColab("");
+        mensajeEl.textContent = "Asignación guardada.";
+        renderReglas();
+    });
+
+    document.getElementById("btnLimpiar").addEventListener("click", () => {
+        guardarReglas([]);
+        mensajeEl.textContent = "Asignaciones eliminadas.";
+        renderReglas();
+    });
+
+    window.addEventListener("storage", (e) => {
+        if (e.key === STORAGE_KEY) renderReglas();
+    });
+
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") window.close();
+    });
+
+    poblarColab("");
+    renderReglas();
+    premioInput.focus();
+<\/script>
+</body>
+</html>`);
+    popup.document.close();
+}
+
 function guardarReglasRonda() {
     try {
         localStorage.setItem(REGLAS_STORAGE_KEY, JSON.stringify(reglasRonda));
@@ -1127,7 +1487,8 @@ document.addEventListener("keydown", (event) => {
         if (modalReglasEl) {
             cerrarPanelReglas();
         } else {
-            abrirPanelReglas();
+            /*abrirPanelReglas();*/
+            abrirPanelEnPantallaLibre();
         }
         return;
     }
