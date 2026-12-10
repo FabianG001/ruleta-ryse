@@ -43,13 +43,19 @@ button i {
 }
 
 button:hover {
-    background: #d12b08;
+    background: #d52b09;
 }
 
 button:disabled {
     opacity: 0.6;
     cursor: not-allowed;
 }
+
+/*
+#btn-girar{
+    width: 230px;
+}
+*/
 
 /* ==========================
    COLUMNA IZQUIERDA: RULETA
@@ -345,6 +351,10 @@ button:disabled {
     padding: 5px 0;
     line-height: 0.6;
     color: #bdbbbb;
+}
+
+.creditos #ryse{
+    font-size: 130%;
 }
 
 #icono-ruleta {

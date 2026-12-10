@@ -6,7 +6,8 @@ const catalogoPremios = [
     "Microondas",
     "Freidora de aire",
     "Bocina portátil",
-    "Vale de despensa"
+    "Vale de despensa",
+    "Ventilador"
 ];
 
 const premioInputEl = document.getElementById("premioInput");
@@ -134,7 +135,7 @@ const colaboradores = [
     { nombre: "REYES LOPEZ SANDRA GUADALUPE", ingreso: "2026-01-16" },
     { nombre: "AYALA MEJIA ELVIRA", ingreso: "2025-12-30" },
     { nombre: "MEDINA SERRANO VICTOR MANUEL", ingreso: "2025-12-30" },
-    { nombre: "CHAVEZ MARTINEZ GERARDO", ingreso: "2026-07-28" },
+    { nombre: "CHAVEZ MARTINEZ GERARDO", ingreso: "2025-07-28" },
     { nombre: "MOSQUEDA VAZQUEZ ALEJANDRA", ingreso: "2024-12-16" },
     { nombre: "VILLEDA VILLANUEVA LILIANA", ingreso: "2011-04-16" },
     { nombre: "RAZO GARCIA JESUS MIGUEL", ingreso: "2011-06-16" },
