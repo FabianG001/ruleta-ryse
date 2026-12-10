@@ -101,6 +101,10 @@ button:disabled {
     border-radius: 8px;
 }
 
+.ruleta-container .users-container #premioInput:focus {
+    border-color: #343a40;
+}
+
 .premios-dropdown {
     display: none;
     position: absolute;
@@ -110,7 +114,7 @@ button:disabled {
     max-height: 200px;
     overflow-y: auto;
     background: #ffffff;
-    border: 2px solid #0d6efd;
+    border: 2px solid #0562ee;
     border-radius: 8px;
     box-shadow: 0 8px 18px rgba(0, 0, 0, 0.2);
     list-style: none;
@@ -252,6 +256,11 @@ button:disabled {
     flex-shrink: 0;
 }
 
+.historial-container h3 i {
+    color: #ffd43b;
+    margin: 0 6px;
+}
+
 #listaGanadores {
     list-style: none;
     padding: 0;
@@ -271,8 +280,8 @@ button:disabled {
 }
 
 #listaGanadores li.ultimo-ganador {
-    background: #e7f1ff;
-    border-left: 4px solid #0d6efd;
+    background: #b8d2f7;
+    border-left: 4px solid #034ab4;
     font-weight: 600;
 }
 
@@ -301,11 +310,15 @@ button:disabled {
 }
 
 .btn-reiniciar {
-    background: #495057;
+    background: #053f95;
 }
 
 .btn-reiniciar:hover {
-    background: #343a40;
+    background: #012f73;
+}
+
+#trophy1 #trophy2{
+    color: #000;
 }
 
 /* ==========================

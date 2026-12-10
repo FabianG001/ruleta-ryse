@@ -658,13 +658,26 @@ function renderHistorial() {
                 ${index + 1}. ${g.nombre}
             </span>
 
-            <span class="ganador-premio">
+           <i class="fas fa-gift" style="color:gray"></i>
+           <span class="ganador-premio">
+                ${g.premio}
+            </span>
+
+            <!--  Icono de regalo anterior
+            <span class="ganador-premio">  
                 🎁 ${g.premio}
             </span>
+            -->
         `;
 
         listaGanadoresHTML.appendChild(li);
     });
+
+    // Desplaza automáticamente hasta el final para mostrar siempre al último ganador de golpe
+    //listaGanadoresHTML.scrollTop = listaGanadoresHTML.scrollHeight;
+
+    // Desplaza automáticamente hasta el final para mostrar siempre al último ganador con una animación suave
+    listaGanadoresHTML.scrollTo({ top: listaGanadoresHTML.scrollHeight, behavior: "smooth" });
 }
 
 //Función para pantalla completa
