@@ -491,6 +491,7 @@ function reiniciarSorteo() {
 
     renderLista();
     renderHistorial();
+    actualizarContadorParticipantes();
 }
 
 // ==========================
@@ -530,6 +531,7 @@ function renderLista() {
 cargarEstado();
 renderHistorial();
 renderLista();
+actualizarContadorParticipantes();
 
 // ==========================
 // EFECTO DE FUEGOS ARTIFICIALES (OFFLINE, CANVAS)
@@ -805,6 +807,7 @@ function girar() {
             guardarEstado();
             renderLista();
             renderHistorial();
+            actualizarContadorParticipantes();
 
             // Limpiar el campo del premio al final de cada giro
             premioInput.value = "";
@@ -1584,6 +1587,18 @@ function obtenerGanadorProgramado(premioActual, disponibles) {
 }
 
 cargarReglasRonda();
+
+// Función para contar los participantes restantes
+function actualizarContadorParticipantes() {
+    const contadorEl = document.getElementById("contadorParticipantes");
+    if (!contadorEl) return;
+
+    const totalParticipantes = Array.isArray(colaboradores) ? colaboradores.length : 0;
+    const rondaGanadores = Array.isArray(ganadores) ? ganadores.length : 0;
+    const restantes = Math.max(0, totalParticipantes - rondaGanadores);
+
+    contadorEl.textContent = restantes;
+}
 
 //Función para pantalla completa
 function pantallaCompleta() {
