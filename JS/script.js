@@ -562,14 +562,18 @@ function lanzarFuegosArtificiales(duracionMs = 3600) {
     ajustarTamano();
     window.addEventListener("resize", ajustarTamano);
 
-    // Paleta festiva que combina con el azul, rojo y dorado de la ruleta
+    // Paleta de colores que combina con el azul, rojo y dorado de la ruleta
     const colores = [
         "#0d6efd", // Azul principal
         "#38bdf8", // Azul cielo brillante
         "#ffd43b", // Dorado
         "#f4320b", // Rojo-naranja del botón
+        "#FF991C", // Naranja brillante
         "#22c55e", // Verde esmeralda
+        "#9d00ff", // Purpura vibrante
+        "#afada9", // Gris brillante
         "#ffffff"  // Destello blanco
+         
     ];
 
     const cohetes = [];
