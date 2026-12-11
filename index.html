@@ -49,7 +49,8 @@
             </div>
 
             <div class="controls">
-                <button onclick="girar()" id="btn-girar"><i class="fa-solid fa-group-arrows-rotate" id="icono-ruleta"></i>Girar
+                <button onclick="girar()" id="btn-girar"><i class="fa-solid fa-group-arrows-rotate"
+                        id="icono-ruleta"></i>Girar
                     Ruleta</button>
             </div>
 
@@ -87,8 +88,8 @@
                 $('.bxslider').bxSlider({
                     mode: 'fade',
                     auto: true,
-                    pause: 11000,
-                    speed: 2000,
+                    pause: 15000, // 15 segundos visible cada imagen
+                    speed: 2200,  // 2.2 segundos de transición
                     controls: false,
                     pager: false // Oculta la paginación
                 });
@@ -96,8 +97,9 @@
         });
     </script>
 
-    <!-- Librería para exportar a Excel con respaldo local -->
+    <!-- Librería para exportar a Excel desde servidor en internet -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+    <!-- Librería local para exportar a Excel sin internet -->
     <script>if (typeof XLSX === 'undefined') { document.write('<script src="assets/vendor/xlsx.full.min.js"><\/script>'); }</script>
     <script src="JS/script.js"></script>
 </body>
