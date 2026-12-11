@@ -532,6 +532,160 @@ renderHistorial();
 renderLista();
 
 // ==========================
+// EFECTO DE FUEGOS ARTIFICIALES (OFFLINE, CANVAS)
+// ==========================
+function lanzarFuegosArtificiales(duracionMs = 3600) {
+    // Evita empalmar dos canvas si se dispara muy seguido
+    const previo = document.getElementById("canvas-fuegos-artificiales");
+    if (previo) previo.remove();
+
+    const canvas = document.createElement("canvas");
+    canvas.id = "canvas-fuegos-artificiales";
+    canvas.style.cssText = `
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        pointer-events: none;
+        z-index: 9998;
+    `;
+    document.body.appendChild(canvas);
+
+    const ctx = canvas.getContext("2d");
+    const dpr = window.devicePixelRatio || 1;
+
+    function ajustarTamano() {
+        canvas.width = window.innerWidth * dpr;
+        canvas.height = window.innerHeight * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    ajustarTamano();
+    window.addEventListener("resize", ajustarTamano);
+
+    // Paleta festiva que combina con el azul, rojo y dorado de la ruleta
+    const colores = [
+        "#0d6efd", // Azul principal
+        "#38bdf8", // Azul cielo brillante
+        "#ffd43b", // Dorado
+        "#f4320b", // Rojo-naranja del botón
+        "#22c55e", // Verde esmeralda
+        "#ffffff"  // Destello blanco
+    ];
+
+    const cohetes = [];
+    const particulas = [];
+
+    function crearCohete() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        cohetes.push({
+            x: w * (0.15 + Math.random() * 0.7),
+            y: h + 10,
+            vx: (Math.random() - 0.5) * 2.4,
+            vy: -(11 + Math.random() * 4.5),
+            objetivoY: h * (0.15 + Math.random() * 0.35),
+            color: colores[Math.floor(Math.random() * colores.length)]
+        });
+    }
+
+    function explotar(x, y, colorBase) {
+        const cantidad = 65 + Math.floor(Math.random() * 25);
+        for (let i = 0; i < cantidad; i++) {
+            const angulo = (Math.PI * 2 * i) / cantidad + (Math.random() - 0.5) * 0.15;
+            const velocidad = 1.8 + Math.random() * 5.2;
+            const color = Math.random() < 0.25 ? "#ffffff" : colorBase;
+            particulas.push({
+                x,
+                y,
+                vx: Math.cos(angulo) * velocidad,
+                vy: Math.sin(angulo) * velocidad,
+                alfa: 1,
+                decaimiento: 0.013 + Math.random() * 0.012,
+                radio: 1.8 + Math.random() * 2,
+                color
+            });
+        }
+    }
+
+    // Lanzar ráfaga inicial inmediata
+    crearCohete();
+    crearCohete();
+
+    const inicio = performance.now();
+    let ultimoLanzamiento = inicio;
+    let animId = null;
+
+    function animar(ahora) {
+        const transcurrido = ahora - inicio;
+
+        // Limpia con transparencia suave para dejar estela luminosa
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
+        ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+        ctx.globalCompositeOperation = "lighter";
+
+        // Seguir lanzando cohetes mientras dure el espectáculo (dejando 1.1s para que se disipen)
+        if (transcurrido < duracionMs - 1100 && ahora - ultimoLanzamiento > 340) {
+            crearCohete();
+            if (Math.random() < 0.45) crearCohete();
+            ultimoLanzamiento = ahora;
+        }
+
+        // Actualizar y dibujar cohetes subiendo
+        for (let i = cohetes.length - 1; i >= 0; i--) {
+            const c = cohetes[i];
+            c.x += c.vx;
+            c.y += c.vy;
+            c.vy += 0.16; // Gravedad suave
+
+            ctx.beginPath();
+            ctx.arc(c.x, c.y, 2.5, 0, Math.PI * 2);
+            ctx.fillStyle = c.color;
+            ctx.fill();
+
+            if (c.vy >= 0 || c.y <= c.objetivoY) {
+                explotar(c.x, c.y, c.color);
+                cohetes.splice(i, 1);
+            }
+        }
+
+        // Actualizar y dibujar chispas de explosión
+        for (let i = particulas.length - 1; i >= 0; i--) {
+            const p = particulas[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vx *= 0.97; // Fricción del aire
+            p.vy *= 0.97;
+            p.vy += 0.06; // Caída gravitacional
+            p.alfa -= p.decaimiento;
+
+            if (p.alfa <= 0) {
+                particulas.splice(i, 1);
+                continue;
+            }
+
+            ctx.save();
+            ctx.globalAlpha = p.alfa;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.radio, 0, Math.PI * 2);
+            ctx.fillStyle = p.color;
+            ctx.fill();
+            ctx.restore();
+        }
+
+        if (transcurrido < duracionMs || cohetes.length > 0 || particulas.length > 0) {
+            animId = requestAnimationFrame(animar);
+        } else {
+            cancelAnimationFrame(animId);
+            window.removeEventListener("resize", ajustarTamano);
+            canvas.remove();
+        }
+    }
+
+    animId = requestAnimationFrame(animar);
+}
+
+// ==========================
 // GIRAR
 // ==========================
 function girar() {
@@ -630,8 +784,13 @@ function girar() {
             items[ganadorVisualIndex].classList.add("ganador");
         }
 
+        /*
         detenerAudioGiro();
         new Audio("assets/audio/win.mp3").play().catch(() => { });
+        */
+        detenerAudioGiro();
+        new Audio("assets/audio/win.mp3").play().catch(() => { });
+        lanzarFuegosArtificiales();
 
         setTimeout(() => {
             ganadores.push({
